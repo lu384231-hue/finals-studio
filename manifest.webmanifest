@@ -1,0 +1,1 @@
+{"name": "Finals Studio 3.0 期末复习室", "short_name": "期末复习室", "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#171b21", "theme_color": "#171b21", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
