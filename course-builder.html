@@ -60,6 +60,7 @@ function chapterTitle(s){
  return {number:Number(n),name:'第'+Number(n)+'章 '+name,topics:[]};
 }
 function candidates(lines){const a=[];for(let i=0;i<lines.length;i++){let t=chapterTitle(lines[i]);if(!t&&/^(?:第\s*[\d零〇一二三四五六七八九十百两]+\s*章|Chapter\s+\d+)$/i.test(clean(lines[i]))&&lines[i+1])t=chapterTitle(lines[i]+' '+lines[i+1]);if(t)a.push(t);}return a;}
+function filenameChapter(name){return chapterTitle(name.replace(/\.[^.]+$/,'').replace(/\s*[（(]\d+[）)]$/,'').replace(/_/g,' '));}
 async function readFile(f){
  const ext=f.name.split('.').pop().toLowerCase(), pages=[];
  if(ext==='pptx'){
@@ -75,7 +76,7 @@ async function readFile(f){
  return pages;
 }
 function inferCourse(){return '待命名课程';}
-function buildFromTexts(docs){const merged=new Map();const missing=[];for(const d of docs){const pages=d.text;let found=[];if(/\.pptx$/i.test(d.name)){
+function buildFromTexts(docs){const merged=new Map();const missing=[];for(const d of docs){const pages=d.text;let found=[];const named=filenameChapter(d.name);if(named){found=[named];}else if(/\.pptx$/i.test(d.name)){
  const cover=pages[0]||{titles:[],other:[]};found=candidates(cover.titles);if(!found.length)found=candidates([...cover.titles,...cover.other]);if(!found.length)found=pages.flatMap(p=>candidates(p.titles));if(!found.length)found=candidates([d.name.replace(/\.pptx$/i,'').replace(/\s*\(\d+\)$/,'')]);
  }else{found=pages.flatMap(p=>candidates([...p.titles,...p.other]));if(!found.length)found=candidates([d.name.replace(/\.[^.]+$/,'')]);}
  if(!found.length)missing.push(d.name);for(const c of found){if(!merged.has(c.number))merged.set(c.number,{...c,sources:[]});const hit=merged.get(c.number);if(!hit.sources.includes(d.name))hit.sources.push(d.name);}}
@@ -94,11 +95,11 @@ $('chapters').addEventListener('click',e=>{let b=e.target.closest('button');if(!
  render();
 });
 $('addChapter').onclick=()=>{chapters.push({name:'新章节',topics:[],sources:[]});render()};
+async function collectDocuments(input, reader, status){const docs=[],errors=[];for(let i=0;i<input.length;i++){const f=input[i];status(`正在识别 ${i+1}/${input.length}：${f.name}`);if(filenameChapter(f.name)){docs.push({name:f.name,text:[]});continue;}try{docs.push({name:f.name,text:await reader(f)});}catch(e){errors.push(f.name+'：'+(e.name==='PasswordException'?'PDF 需要密码':e.message));}}return {docs,errors};}
 $('parseBtn').onclick=async()=>{
- $('parseBtn').disabled=true;chapters=[];sources=[];let docs=[];
- try{for(let i=0;i<files.length;i++){setStatus(`正在解析 ${i+1}/${files.length}：${files[i].name}`);const text=await readFile(files[i]);docs.push({name:files[i].name,text});sources.push(files[i].name);}
- const result=buildFromTexts(docs);chapters=result.chapters;$('courseName').value=inferCourse();render();setStatus('识别到 '+chapters.length+' 个正式章节。'+(result.missing.length?' 未识别文件（请手动添加）：'+result.missing.join('、'):' 请确认章节名称。'));}
- catch(e){setStatus('解析失败：'+e.message);alert(e.message);}
+ $('parseBtn').disabled=true;chapters=[];sources=[];const selected=[...files];
+ try{const {docs,errors}=await collectDocuments(selected,readFile,setStatus);sources=docs.map(d=>d.name);const result=buildFromTexts(docs);chapters=result.chapters;$('courseName').value=inferCourse();render();setStatus('识别到 '+chapters.length+' 个正式章节。'+(result.missing.length?' 未识别文件（请手动添加）：'+result.missing.join('、'):'')+(errors.length?' 无法读取（其他文件不受影响）：'+errors.join('；'):'')+' 请确认章节名称。');}
+ catch(e){setStatus('解析失败：'+e.message);}
  finally{$('parseBtn').disabled=!files.length;}
 };
 $('demoBtn').onclick=()=>{files=[];listFiles();$('courseName').value='计算机组成原理';chapters=[
