@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171b22"><title>Finals Studio · AI课程章节生成器</title>
+<style>
+:root{--bg:#171b22;--panel:#222832;--panel2:#29313d;--text:#edf0f4;--muted:#a7b0bd;--line:#3b4553;--accent:#b8d8c0;--accentText:#183326;--warn:#f0c879}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--panel2);color:var(--text);cursor:pointer}button.primary{background:var(--accent);color:var(--accentText);font-weight:700}button:disabled{opacity:.45;cursor:not-allowed}.wrap{max-width:1080px;margin:auto;padding:22px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:12px;letter-spacing:2px;color:var(--accent)}h1{font-size:clamp(25px,5vw,38px);line-height:1.2;margin:14px 0 6px}.sub,.muted{color:var(--muted);font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}.drop{border:1.5px dashed #667386;border-radius:14px;padding:26px 16px;text-align:center;background:#1d232c}.drop.drag{border-color:var(--accent);background:#25352d}.drop input{max-width:100%}.files{display:grid;gap:8px;margin-top:12px}.file{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px;background:var(--panel2);border-radius:10px;font-size:13px}.pill{font-size:11px;color:var(--accent);border:1px solid #52715c;padding:2px 8px;border-radius:99px}.notice{background:#302b20;border:1px solid #665332;color:#f4d99e;padding:12px;border-radius:10px;font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:var(--panel2);border-radius:12px;padding:12px}.stat b{display:block;font-size:24px}.field{width:100%;background:#171c23;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px}.chapter{border:1px solid var(--line);border-radius:12px;padding:13px;margin:10px 0;background:#1e242d}.chapter-head{display:flex;gap:8px;align-items:center}.chapter-head input{flex:1;min-width:0}.topic{display:flex;gap:8px;align-items:center;margin:8px 0;padding-left:12px}.topic input{flex:1;min-width:0}.small{font-size:12px;padding:6px 9px}.progress{height:6px;background:#39424e;border-radius:9px;overflow:hidden}.progress span{display:block;height:100%;background:var(--accent);width:0}.footer{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}.hidden{display:none!important}
+@media(max-width:600px){.wrap{padding:15px 12px 40px}.panel{padding:14px}.stats{grid-template-columns:repeat(3,1fr)}.stat b{font-size:20px}.file{align-items:flex-start}.file span:first-child{overflow-wrap:anywhere}}
+</style>
+</head>
+<body><main class="wrap">
+<div class="top"><div class="brand">FINALS STUDIO / COURSE BUILDER</div><button id="clearBtn">重置</button></div>
+<h1>AI 课程章节生成器</h1><p class="sub">上传教学大纲、PPT、PDF 或 Word，提取目录与标题，整理成可编辑的课程章节结构。</p>
+<section class="panel">
+ <div class="row between"><h2 style="font-size:18px;margin:0">① 上传课程资料</h2><span class="pill">本地解析</span></div>
+ <p class="muted">支持 PDF、PPTX、DOCX、TXT、MD。可一次选择多份资料。</p>
+ <div class="drop" id="drop"><div style="font-size:28px">⇧</div><b>拖放文件到这里</b><p class="muted">或选择电脑 / 手机中的文件</p><input id="picker" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md"></div>
+ <div id="fileList" class="files"></div>
+ <div class="row" style="margin-top:14px"><button class="primary" id="parseBtn" disabled>解析资料并生成章节</button><button id="demoBtn">载入计组演示资料</button></div>
+ <p class="muted" id="status" aria-live="polite">解析在当前浏览器中进行。首次使用 PDF/PPTX/DOCX 解析需要联网加载解析组件。</p>
+</section>
+<section class="panel hidden" id="result">
+ <div class="row between"><h2 style="font-size:18px;margin:0">② 章节结构审核</h2><span class="pill">可编辑</span></div>
+ <div class="stats" style="margin:14px 0"><div class="stat"><span class="muted">章节</span><b id="chapterCount">0</b></div><div class="stat"><span class="muted">知识点</span><b id="topicCount">0</b></div><div class="stat"><span class="muted">来源文件</span><b id="sourceCount">0</b></div></div>
+ <label class="muted">课程名称</label><input class="field" id="courseName" value="新课程" style="margin:5px 0 12px">
+ <div class="row between"><p class="muted" style="margin:0">检查章节名称、顺序和知识点；可手动增删。</p><button class="small" id="addChapter">＋ 添加章节</button></div>
+ <div id="chapters"></div>
+ <div class="row" style="margin-top:16px"><button class="primary" id="importBtn">导入 Finals Studio</button><button id="exportBtn">导出 Finals Studio JSON</button><button id="copyBtn">复制 JSON</button></div>
+ <p class="muted">导出后可作为课程导入数据。当前生成器不会直接改写你已部署的网站或覆盖现有学习记录。</p>
+</section>
+<section class="panel">
+ <h2 style="font-size:18px;margin:0 0 8px">③ 解析方式说明</h2>
+ <div class="notice">当前版本在浏览器本地提取文档文本，并通过标题编号、目录样式和幻灯片标题等规则归纳章节。它不是连接云端大模型的真正 AI 语义分析；扫描版 PDF 需要 OCR，深层知识点理解和考点判断需要后端 AI 服务。</div>
+ <p class="muted">文件不会自动上传到服务器。若使用外部 CDN 加载文档解析库，浏览器需要联网。</p>
+</section>
+<div class="footer">Finals Studio · 把课程资料变成可执行的复习目录</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id); let files=[], chapters=[], sources=[];
+const setStatus=t=>$('status').textContent=t;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function listFiles(){ $('fileList').innerHTML=files.map((f,i)=>`<div class="file"><span>📄 ${esc(f.name)} <span class="muted">(${(f.size/1024).toFixed(0)} KB)</span></span><button class="small" data-remove="${i}">移除</button></div>`).join('');$('parseBtn').disabled=!files.length;}
+function addFiles(fs){for(const f of fs){if(!files.some(x=>x.name===f.name&&x.size===f.size))files.push(f)}listFiles();}
+$('picker').addEventListener('change',e=>addFiles([...e.target.files]));
+$('drop').addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('drag')});
+$('drop').addEventListener('dragleave',()=>$('drop').classList.remove('drag'));
+$('drop').addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('drag');addFiles([...e.dataTransfer.files])});
+$('fileList').addEventListener('click',e=>{let b=e.target.closest('[data-remove]');if(b){files.splice(+b.dataset.remove,1);listFiles()}});
+async function readFile(f){
+ const ext=f.name.split('.').pop().toLowerCase();
+ if(ext==='txt'||ext==='md')return await f.text();
+ if(ext==='pdf'){
+  if(!window.pdfjsLib)throw Error('PDF 解析组件加载失败，请检查网络后刷新页面');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+  for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p),c=await page.getTextContent();out+=`\n\n[${f.name} · 第${p}页]\n`+c.items.map(x=>x.str).join(' ');}
+  return out;
+ }
+ if(ext==='docx'){
+  if(!window.mammoth)throw Error('Word 解析组件加载失败，请检查网络后刷新页面');
+  const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});return r.value;
+ }
+ if(ext==='pptx'){
+  if(!window.JSZip)throw Error('PPTX 解析组件加载失败，请检查网络后刷新页面');
+  const zip=await JSZip.loadAsync(await f.arrayBuffer());const names=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]));
+  let out='';for(let i=0;i<names.length;i++){const xml=await zip.file(names[i]).async('text'),doc=new DOMParser().parseFromString(xml,'application/xml');const texts=[...doc.getElementsByTagName('a:t')].map(n=>n.textContent).filter(Boolean);out+=`\n\n[${f.name} · 第${i+1}页幻灯片]\n`+texts.join(' ');}
+  return out;
+ }
+ throw Error('暂不支持此文件类型：'+ext);
+}
+const clean=s=>s.replace(/\s+/g,' ').trim();
+function headingScore(line){
+ const t=clean(line);if(!t||t.length>90)return 0;
+ if(/^(第[一二三四五六七八九十百0-9]+章|第[一二三四五六七八九十百0-9]+节|Chapter\s+\d+)/i.test(t))return 10;
+ if(/^(\d+(\.\d+){0,3}[、.． ]+|[一二三四五六七八九十]+[、.．])/.test(t))return 7;
+ if(/^(目录|课程目标|教学内容|复习要点|本章小结|学习目标)/.test(t))return 5;
+ return 0;
+}
+function splitSections(text){
+ const lines=text.split(/\r?\n/).map(clean).filter(Boolean), found=[];let current=null;
+ for(const line of lines){
+  const score=headingScore(line);
+  if(score>=7){current={title:line,topics:[],score};found.push(current);}
+  else if(current&&line.length>2&&!/^\[.*第\d+页/.test(line)&&!/^https?:/.test(line)){if(!current.topics.includes(line))current.topics.push(line);}
+ }
+ return found;
+}
+function inferCourse(){let n=files.map(f=>f.name.replace(/\.[^.]+$/,'')).join('、');return n.length>36?'待命名课程':n||'新课程'}
+function buildFromTexts(docs){
+ let rawSections=[];
+ docs.forEach(d=>{const secs=splitSections(d.text);secs.forEach(s=>rawSections.push({...s,source:d.name}));});
+ // Merge duplicate headings while preserving all extracted subheadings/content lines.
+ const merged=[];
+ for(const s of rawSections){let key=s.title.replace(/[\s:：]/g,'').toLowerCase();let hit=merged.find(x=>x.key===key);
+  if(!hit){hit={title:s.title,topics:[],sources:[],key};merged.push(hit);}
+  if(!hit.sources.includes(s.source))hit.sources.push(s.source);
+  for(const t of s.topics){if(t.length<=100&&!hit.topics.includes(t))hit.topics.push(t);}
+ }
+ // If only file-level text exists, create one section per source and preserve text snippets as candidate topics.
+ if(!merged.length){
+  docs.forEach(d=>{const lines=d.text.split(/\r?\n/).map(clean).filter(x=>x.length>3);merged.push({title:d.name.replace(/\.[^.]+$/,''),topics:lines.filter(x=>x.length<100).slice(0,30),sources:[d.name]});});
+ }
+ return merged.map(s=>({name:s.title,topics:s.topics.slice(0,60),sources:s.sources}));
+}
+function render(){
+ $('result').classList.remove('hidden');$('chapterCount').textContent=chapters.length;$('topicCount').textContent=chapters.reduce((n,c)=>n+c.topics.length,0);$('sourceCount').textContent=sources.length;
+ $('chapters').innerHTML=chapters.map((c,i)=>`<div class="chapter"><div class="chapter-head"><input class="field" data-title="${i}" value="${esc(c.name)}"><button class="small" data-up="${i}" ${i===0?'disabled':''}>↑</button><button class="small" data-down="${i}" ${i===chapters.length-1?'disabled':''}>↓</button><button class="small" data-del="${i}">删除</button></div><div class="muted" style="margin:7px 0">来源：${esc(c.sources.join('、')||'手动添加')}</div>${c.topics.map((t,j)=>`<div class="topic"><input class="field" data-topic="${i}:${j}" value="${esc(t)}"><button class="small" data-topicdel="${i}:${j}">×</button></div>`).join('')}<button class="small" data-topicadd="${i}">＋ 添加知识点</button></div>`).join('');
+}
+$('chapters').addEventListener('input',e=>{if(e.target.dataset.title!==undefined)chapters[+e.target.dataset.title].name=e.target.value;if(e.target.dataset.topic){let [i,j]=e.target.dataset.topic.split(':').map(Number);chapters[i].topics[j]=e.target.value;}});
+$('chapters').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;
+ if(b.dataset.del!==undefined)chapters.splice(+b.dataset.del,1);
+ if(b.dataset.up!==undefined){let i=+b.dataset.up;[chapters[i-1],chapters[i]]=[chapters[i],chapters[i-1]];}
+ if(b.dataset.down!==undefined){let i=+b.dataset.down;[chapters[i+1],chapters[i]]=[chapters[i],chapters[i+1]];}
+ if(b.dataset.topicdel){let [i,j]=b.dataset.topicdel.split(':').map(Number);chapters[i].topics.splice(j,1);}
+ if(b.dataset.topicadd!==undefined)chapters[+b.dataset.topicadd].topics.push('新知识点');
+ render();
+});
+$('addChapter').onclick=()=>{chapters.push({name:'新章节',topics:[],sources:[]});render()};
+$('parseBtn').onclick=async()=>{
+ $('parseBtn').disabled=true;chapters=[];sources=[];let docs=[];
+ try{for(let i=0;i<files.length;i++){setStatus(`正在解析 ${i+1}/${files.length}：${files[i].name}`);const text=await readFile(files[i]);docs.push({name:files[i].name,text});sources.push(files[i].name);}
+ chapters=buildFromTexts(docs);$('courseName').value=inferCourse();render();setStatus('解析完成。请人工检查标题识别结果，尤其是没有编号的章节标题。');}
+ catch(e){setStatus('解析失败：'+e.message);alert(e.message);}
+ finally{$('parseBtn').disabled=!files.length;}
+};
+$('demoBtn').onclick=()=>{files=[];listFiles();$('courseName').value='计算机组成原理';chapters=[
+{name:'第一章 计算机系统概述',topics:['计算机发展历程','计算机的组成与基本部件功能','冯诺依曼结构与现代计算机结构','指令和数据、程序执行过程','软件系统与计算机层次结构','ISA 指令集体系结构','计算机性能评价：CPU执行时间、CPI、MIPS、MFLOPS','基准程序与阿姆达尔定理'],sources:['计组复习资料（演示）']},
+{name:'第二章 数据的机器级表示',topics:['信息的二进制编码','数值数据表示：进制转换、定点数','原码、反码、补码、移码','数据扩展与符号扩展','IEEE 754 浮点数表示','十进制数表示：ASCII、BCD码','西文字符与汉字表示','数据宽度、字长、大小端与对齐','数据检错与纠错：奇偶校验码、海明码、CRC'],sources:['计组复习资料（演示）']},
+{name:'第三章 运算方法和运算部件',topics:['串行进位与并行进位加法器','全先行、局部先行、多级先行进位','ALU 的构成与功能控制','OF、SF、CF、ZF 条件标志','定点数加减乘法：原码、补码、移码','无符号乘法与原码一位乘法','浮点数加减运算与对阶','浮点数规格化：左规、右规','浮点数舍入方法与溢出判断'],sources:['计组复习资料（演示）']},
+{name:'第四章 指令系统',topics:['指令格式设计原则','指令寻址与操作数寻址方式','立即、直接、间接、寄存器、偏移、堆栈寻址','定长操作码与扩展操作码','条件测试方式与条件码','累加器型、堆栈型、通用寄存器型、装入存储型','CISC 与 RISC','MIPS 的 R 型、I 型、J 型指令格式','MIPS 常见指令与寻址方式','高级语言到汇编指令的转换'],sources:['计组复习资料（演示）']},
+{name:'第五章 中央处理器',topics:['CPU 的组成：执行部件与控制部件','操作元件与存储元件','寄存器组与理想存储器读写过程','单周期 MIPS 数据通路设计','基本指令的数据通路与信息流动','单周期控制器设计：OP、func 与控制信号','单周期 CPU 时钟周期与延迟计算','硬连线控制器与微程序控制器','微程序、微指令、微命令、微操作','水平型与垂直型微指令','异常与中断处理：软件识别和硬件识别'],sources:['计组复习资料（演示）']},
+{name:'第六章 指令流水线简介',topics:['单周期模型与流水线模型的性能比较','流水线的阶段划分与五阶段数据通路','流水段寄存器保存的信息','流水线冒险的类型：结构、数据、控制','结构冒险及处理方法','数据冒险：阻塞、NOP、转发、编译优化','控制冒险：硬件阻塞、软件NOP、分支预测、延迟分支'],sources:['计组复习资料（演示）']},
+{name:'第七章 层次结构存储系统',topics:['存储器概述与分类','RAM、SAM、DAM、CAM','SRAM 与 DRAM 的区别及刷新','主存结构、容量与性能指标','存储器容量扩展与 CPU 连接','Cache 的引入与局部性原理','Cache 映射：直接、全相联、组相联','Cache 替换算法：FIFO、LRU、LFU、随机','Cache 写策略：Write Through、Write Back','虚拟存储器与地址映射','页表、TLB、缺页异常与保护违例','段式与段页式虚拟存储器'],sources:['计组复习资料（演示）']},
+{name:'第八章 互连及输入输出组织',topics:['I/O 系统性能指标与外设通用模型','磁盘结构、数据定位与存取过程','磁盘容量、平均存取时间','RAID 与 SSD','总线分类、宽度、带宽与工作频率','I/O 接口功能、寄存器与端口编址','程序直接控制、中断 I/O、DMA','中断响应与中断处理','单重中断与多重中断','中断响应优先级与处理优先级','DMA 工作原理、控制器功能与传送方式'],sources:['计组复习资料（演示）']}
+];sources=['计组复习资料（演示）'];render();setStatus('已载入计算机组成原理演示目录。注意：这是演示数据，不是刚刚从所选文件现场解析的结果。');};
+function payload(){const courseName=$('courseName').value.trim()||'新课程';return {format:'finals-studio-course-import',format_version:1,course_name:courseName,course:{[courseName]:chapters.map(c=>c.name)},chapter_topics:chapters.map(c=>({chapter:c.name,topics:c.topics,sources:c.sources})),sources,generated_at:new Date().toISOString(),import_notes:{existing_2_1_schema:'s.courses maps course names to arrays of chapter names.',merge_behavior:'Merge this course key; do not overwrite the full app state.',note:'Detailed topics are included in chapter_topics. A topic-aware importer is required to store them as individual progress items.'}}}
+$('exportBtn').onclick=()=>download(JSON.stringify(payload(),null,2),safeName($('courseName').value)+'.json','application/json');
+$('importBtn').onclick=()=>{
+ const data=payload();
+ if(!data.course_name || !chapters.length){alert('请先生成至少一个章节');return;}
+ if(window.parent && window.parent!==window){
+   window.parent.postMessage({type:'FINALS_STUDIO_IMPORT_COURSE',payload:data},location.origin);
+   setStatus('已发送导入请求，请返回 Finals Studio 查看导入结果。');
+ } else {
+   alert('请从 Finals Studio 内打开课程生成器，才能一键导入。你也可以导出 JSON 后手动导入。');
+ }
+};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(payload(),null,2));alert('JSON 已复制')}catch(e){alert('复制失败，请使用导出 JSON') }};
+function safeName(s){return (s||'course').replace(/[\\/:*?"<>|]/g,'_')}
+function download(content,name,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('clearBtn').onclick=()=>{if(confirm('清空当前解析结果和已选择文件？')){files=[];chapters=[];sources=[];$('result').classList.add('hidden');listFiles();setStatus('已重置。')}};
+})();
+</script></body></html>
