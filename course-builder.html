@@ -11,7 +11,7 @@
 </head>
 <body><main class="wrap">
 <div class="top"><div class="brand">FINALS STUDIO / COURSE BUILDER</div><button id="clearBtn">重置</button></div>
-<h1>课程章节生成器 3.3.1</h1><p class="sub">上传教学大纲、PPT、PDF 或 Word，仅提取正式一级章节标题，不自动拆分知识点。</p>
+<h1>课程章节生成器 3.4</h1><p class="sub">上传教学大纲、PPT、PDF 或 Word，仅提取正式一级章节标题，不自动拆分知识点。</p>
 <section class="panel">
  <div class="row between"><h2 style="font-size:18px;margin:0">① 上传课程资料</h2><span class="pill">本地解析</span></div>
  <p class="muted">支持 PDF、PPTX、DOCX、TXT、MD。可一次选择多份资料。</p>
@@ -23,7 +23,7 @@
 <section class="panel hidden" id="result">
  <div class="row between"><h2 style="font-size:18px;margin:0">② 章节结构审核</h2><span class="pill">可编辑</span></div>
  <div class="stats" style="margin:14px 0"><div class="stat"><span class="muted">章节</span><b id="chapterCount">0</b></div><div class="stat"><span class="muted">知识点</span><b id="topicCount">0</b></div><div class="stat"><span class="muted">来源文件</span><b id="sourceCount">0</b></div></div>
- <label class="muted">课程名称</label><input class="field" id="courseName" value="新课程" style="margin:5px 0 12px">
+ <label class="muted">导入目标课程</label><select class="field" id="targetCourse" style="margin:5px 0 12px"><option value="">请选择已有课程</option></select><label class="muted" id="nameLabel">新课程名称（仅创建新课程或独立导出时使用）</label><input class="field" id="courseName" value="新课程" style="margin:5px 0 12px">
  <div class="row between"><p class="muted" style="margin:0">检查章节名称、顺序和知识点；可手动增删。</p><button class="small" id="addChapter">＋ 添加章节</button></div>
  <div id="chapters"></div>
  <div class="row" style="margin-top:16px"><button class="primary" id="importBtn">导入 Finals Studio</button><button id="exportBtn">导出 Finals Studio JSON</button><button id="copyBtn">复制 JSON</button></div>
@@ -112,10 +112,14 @@ $('demoBtn').onclick=()=>{files=[];listFiles();$('courseName').value='计算机�
 {name:'第七章 层次结构存储系统',topics:['存储器概述与分类','RAM、SAM、DAM、CAM','SRAM 与 DRAM 的区别及刷新','主存结构、容量与性能指标','存储器容量扩展与 CPU 连接','Cache 的引入与局部性原理','Cache 映射：直接、全相联、组相联','Cache 替换算法：FIFO、LRU、LFU、随机','Cache 写策略：Write Through、Write Back','虚拟存储器与地址映射','页表、TLB、缺页异常与保护违例','段式与段页式虚拟存储器'],sources:['计组复习资料（演示）']},
 {name:'第八章 互连及输入输出组织',topics:['I/O 系统性能指标与外设通用模型','磁盘结构、数据定位与存取过程','磁盘容量、平均存取时间','RAID 与 SSD','总线分类、宽度、带宽与工作频率','I/O 接口功能、寄存器与端口编址','程序直接控制、中断 I/O、DMA','中断响应与中断处理','单重中断与多重中断','中断响应优先级与处理优先级','DMA 工作原理、控制器功能与传送方式'],sources:['计组复习资料（演示）']}
 ];chapters.forEach(c=>c.topics=[]);sources=['计组复习资料（演示）'];render();setStatus('已载入计算机组成原理演示目录。注意：这是演示数据，不是刚刚从所选文件现场解析的结果。');};
-function payload(){const courseName=$('courseName').value.trim()||'新课程';return {format:'finals-studio-course-import',format_version:1,course_name:courseName,course:{[courseName]:chapters.map(c=>c.name)},chapter_topics:chapters.map(c=>({chapter:c.name,topics:c.topics,sources:c.sources})),sources,generated_at:new Date().toISOString(),import_notes:{existing_2_1_schema:'s.courses maps course names to arrays of chapter names.',merge_behavior:'Merge this course key; do not overwrite the full app state.',note:'Detailed topics are included in chapter_topics. A topic-aware importer is required to store them as individual progress items.'}}}
+function payload(){const choice=$('targetCourse').value;const courseName=(choice.startsWith('existing:')?choice.slice(9):$('courseName').value.trim())||'新课程';return {format:'finals-studio-course-import',format_version:1,import_mode:choice==='new'?'new':'existing',course_name:courseName,course:{[courseName]:chapters.map(c=>c.name)},chapter_topics:chapters.map(c=>({chapter:c.name,topics:c.topics,sources:c.sources})),sources,generated_at:new Date().toISOString(),import_notes:{existing_2_1_schema:'s.courses maps course names to arrays of chapter names.',merge_behavior:'Merge this course key; do not overwrite the full app state.',note:'Detailed topics are included in chapter_topics. A topic-aware importer is required to store them as individual progress items.'}}}
 $('exportBtn').onclick=()=>download(JSON.stringify(payload(),null,2),safeName($('courseName').value)+'.json','application/json');
+function syncTarget(){const existing=$('targetCourse').value.startsWith('existing:');$('courseName').hidden=existing;$('nameLabel').hidden=existing;}
+$('targetCourse').onchange=syncTarget;
+window.addEventListener('message',ev=>{if(ev.origin!==location.origin||ev.source!==window.parent||ev.data?.type!=='FINALS_STUDIO_COURSES'||!Array.isArray(ev.data.courses))return;const sel=$('targetCourse');sel.replaceChildren(new Option('请选择已有课程',''));for(const name of ev.data.courses)if(typeof name==='string')sel.add(new Option(name,'existing:'+name));sel.add(new Option('＋ 创建新课程','new'));syncTarget();});
+if(window.parent!==window)window.parent.postMessage({type:'FINALS_STUDIO_LIST_COURSES'},location.origin);else $('targetCourse').add(new Option('＋ 创建新课程','new'));
 $('importBtn').onclick=()=>{
- if(!$('courseName').value.trim()||$('courseName').value==='待命名课程'){alert('请先填写课程名称');return;} const data=payload();
+ const choice=$('targetCourse').value;if(!choice){alert('请先选择导入目标课程');return;} if(choice==='new'&&(!$('courseName').value.trim()||$('courseName').value==='待命名课程')){alert('请先填写新课程名称');return;} const data=payload();
  if(!data.course_name || !chapters.length){alert('请先生成至少一个章节');return;}
  if(window.parent && window.parent!==window){
    window.parent.postMessage({type:'FINALS_STUDIO_IMPORT_COURSE',payload:data},location.origin);
